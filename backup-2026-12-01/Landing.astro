@@ -1,0 +1,187 @@
+---
+import { Font } from 'astro:assets';
+import { company, money, plans, showPrices, t, type Lang } from '../data';
+import '../styles.css';
+
+const { lang } = Astro.props as { lang: Lang };
+const c = t[lang];
+const other: Lang = lang === 'ro' ? 'ru' : 'ro';
+const path = (l: Lang) => (l === 'ro' ? '/' : '/ru/');
+const url = (l: Lang) => new URL(path(l), Astro.site).href;
+
+// ponytail: a "+373 TODO" phone on a live company page reads as a scam, so production builds stop here
+if (import.meta.env.PROD && JSON.stringify(company).includes('TODO')) {
+  throw new Error('src/data.ts: fill the TODO fields in `company` (phone, IDNO, address, bio) before publishing.');
+}
+
+const digits = company.phone.replace(/\D/g, '');
+const tel = `tel:+${digits}`;
+const viber = `viber://chat?number=%2B${digits}`;
+const initials = company.founder.split(' ').map((w) => w[0]).join('');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  name: company.legal,
+  url: url(lang),
+  telephone: company.phone,
+  email: company.email,
+  foundingDate: String(company.founded),
+  areaServed: 'MD',
+  address: { '@type': 'PostalAddress', streetAddress: company.address[lang], addressCountry: 'MD' },
+};
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{c.title}</title>
+<meta name="description" content={c.desc} />
+<link rel="canonical" href={url(lang)} />
+<link rel="alternate" hreflang="ro" href={url('ro')} />
+<link rel="alternate" hreflang="ru" href={url('ru')} />
+<link rel="alternate" hreflang="x-default" href={url('ro')} />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content={c.title} />
+<meta property="og:description" content={c.desc} />
+<meta property="og:url" content={url(lang)} />
+<meta property="og:locale" content={lang === 'ro' ? 'ro_MD' : 'ru_MD'} />
+<Font cssVariable="--font-sans" preload />
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" href={path(lang)}><span class="mk">MG</span>{company.name}</a>
+    <nav class="nav">
+      {showPrices && <a href="#preturi">{c.nav.plans}</a>}
+      <a href="#cum">{c.nav.how}</a>
+      <a href="#despre">{c.nav.about}</a>
+      <a href="#intrebari">{c.nav.faq}</a>
+      <a href="#contact">{c.nav.contact}</a>
+    </nav>
+    <a class="lang" href={path(other)} hreflang={other} lang={other}>{c.otherShort}</a>
+    <a class="btn sm" href={tel}>{company.phone}</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-text">
+      <h1>{c.hero.h1}</h1>
+      <p class="lead">{c.hero.lead}</p>
+      <p class="offer">{c.hero.offer}</p>
+      <div class="ctas">
+        <a class="btn" href={tel}>{c.hero.call}: {company.phone}</a>
+        <a class="btn ghost" href={viber}>{c.hero.viber}</a>
+      </div>
+    </div>
+    <figure class="mock">
+      <div class="phone" aria-hidden="true">
+        <div class="url">salonul-vostru.mgtech.md</div>
+        <div class="m-hero">
+          <b>{c.mock.name}</b>
+          <span>{c.mock.tag}</span>
+          <i>{c.mock.cta}</i>
+        </div>
+        <ul class="m-rows">
+          {c.mock.rows.map(([s, p]) => <li><span>{s}</span><b>{p}</b></li>)}
+        </ul>
+        <div class="m-btns"><span>{c.mock.call}</span><span>Viber</span></div>
+      </div>
+      <figcaption>{c.mock.cap}</figcaption>
+    </figure>
+  </section>
+
+  <section class="band soft">
+    <div class="wrap">
+      <h2>{c.trustH}</h2>
+      <div class="grid4">
+        {c.trust.map(([h, p]) => <div class="card"><h3>{h}</h3><p>{p}</p></div>)}
+      </div>
+    </div>
+  </section>
+
+  {showPrices && <section class="band" id="preturi">
+    <div class="wrap">
+      <h2>{c.plansH}</h2>
+      <p class="sublead">{c.plansLead}</p>
+      <div class="plans">
+        {plans.map((p) => (
+          <article class:list={['plan', { mid: p.id === 'Business' }]}>
+            <h3>{p.id}</h3>
+            <div class="price">{money(lang, p.price)}</div>
+            <p class="muted">{c.ready}: {p.days[lang]}</p>
+            <ul class="checks">{p.items[lang].map((i) => <li>{i}</li>)}</ul>
+            <p class="fit"><b>{c.fit}:</b> {p.fit[lang]}</p>
+          </article>
+        ))}
+      </div>
+      <p class="maint">{c.maint}</p>
+    </div>
+  </section>}
+
+  <section class="band soft" id="cum">
+    <div class="wrap">
+      <h2>{c.howH}</h2>
+      <ol class="steps">
+        {c.steps.map(([h, p]) => <li><h3>{h}</h3><p>{p}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="band" id="despre">
+    <div class="wrap about">
+      <div class="avatar" aria-hidden="true">{initials}</div>
+      <div>
+        <h2>{c.aboutH}</h2>
+        {c.about.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="band soft" id="intrebari">
+    <div class="wrap narrow">
+      <h2>{c.faqH}</h2>
+      {c.faq.map(([q, a], i) => (
+        <details open={i === 0}>
+          <summary>{q}</summary>
+          <p>{a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <section class="band dark" id="contact">
+    <div class="wrap contact">
+      <div>
+        <h2>{c.contactH}</h2>
+        <p class="sublead">{c.contactLead}</p>
+        <div class="ctas">
+          <a class="btn light" href={tel}>{c.hero.call}: {company.phone}</a>
+          <a class="btn ghost light" href={viber}>{c.hero.viber}</a>
+        </div>
+      </div>
+      <dl class="info">
+        <dt>{c.l.phone}</dt><dd><a href={tel}>{company.phone}</a></dd>
+        <dt>{c.l.viber}</dt><dd><a href={viber}>{company.phone}</a></dd>
+        {company.telegram && <><dt>{c.l.telegram}</dt><dd><a href={`https://t.me/${company.telegram}`}>@{company.telegram}</a></dd></>}
+        <dt>{c.l.email}</dt><dd><a href={`mailto:${company.email}`}>{company.email}</a></dd>
+        <dt>{c.l.hours}</dt><dd>{company.hours[lang]}</dd>
+        <dt>{c.l.address}</dt><dd>{company.address[lang]}</dd>
+        <dt>{c.l.company}</dt><dd>{company.legal} · {c.l.idno} {company.idno}</dd>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap bar">
+    <span>© {new Date().getFullYear()} {company.legal}. {c.foot}</span>
+    <a href={path(other)} hreflang={other} lang={other}>{other === 'ru' ? 'Русский' : 'Română'}</a>
+  </div>
+</footer>
+</body>
+</html>

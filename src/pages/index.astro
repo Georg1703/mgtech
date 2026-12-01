@@ -1,0 +1,61 @@
+---
+import { Font } from 'astro:assets';
+import { company, title, desc } from '../data';
+import '../styles.css';
+
+const url = Astro.site!.href;
+const tel = `tel:+${company.phone.replace(/\D/g, '')}`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  name: company.legal,
+  description: desc,
+  url,
+  logo: new URL('/og.png', url).href,
+  image: new URL('/og.png', url).href,
+  telephone: company.phone,
+  email: company.email,
+  founder: { '@type': 'Person', name: company.founder },
+  areaServed: 'MD',
+  address: { '@type': 'PostalAddress', addressLocality: company.city, addressCountry: 'MD' },
+};
+---
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={desc} />
+<link rel="canonical" href={url} />
+<link rel="icon" href="/favicon.png" type="image/png" sizes="192x192" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="MG Technologies" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={desc} />
+<meta property="og:url" content={url} />
+<meta property="og:image" content={new URL('/og.png', url).href} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:alt" content="Logo MG Technologies" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:locale" content="ro_MD" />
+<meta name="twitter:card" content="summary_large_image" />
+<Font cssVariable="--font-sans" preload />
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</head>
+<body>
+<main class="page">
+  <h1 class="logo" aria-label="MG Technologies"><span class="mk"><b>MG</b></span> <span class="tx">Technologies</span></h1>
+
+  <section class="info">
+    <div><p class="lbl">Fondator</p><p class="big">{company.founder}</p></div>
+    <div><p class="lbl">Telefon</p><a class="big" href={tel}>{company.phone}</a></div>
+    <div><p class="lbl">Email</p><a class="big" href={`mailto:${company.email}`}>{company.email}</a></div>
+    <p class="legal">© {new Date().getFullYear()} {company.legal}, {company.city}</p>
+  </section>
+</main>
+</body>
+</html>
